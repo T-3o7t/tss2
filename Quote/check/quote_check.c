@@ -256,9 +256,9 @@ int main(void){
     Select_PCR.count = 1;
     Select_PCR.pcrSelections -> hash = TPM2_ALG_SHA256;
     Select_PCR.pcrSelections -> sizeofSelect = 3;
-    Select_PCR.pcrSelections -> pcrSelect[0] = 0x00;
+    Select_PCR.pcrSelections -> pcrSelect[0] = 0x55;
     Select_PCR.pcrSelections -> pcrSelect[1] = 0x00;
-    Select_PCR.pcrSelections -> pcrSelect[2] = 0x01;
+    Select_PCR.pcrSelections -> pcrSelect[2] = 0x00;
 
     TPM2B_DATA qualifyingData;
     qualifyingData.size = 20;
