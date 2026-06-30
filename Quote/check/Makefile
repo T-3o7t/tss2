@@ -1,10 +1,10 @@
 CC      = gcc
 CFLAGS  = -Wall -O2 -I/usr/include/tss2
-LDFLAGS = -ltss2-tctildr -ltss2-esys -ltss2-rc -ltss2-mu
+LDFLAGS = -ltss2-tctildr -ltss2-esys -ltss2-rc -ltss2-mu -lcrypto -lssl
 
 TARGET  = quote_check
 
-SRCS    = quote_check.c
+SRCS    = quote_check.c ak_load.c
 OBJS    = $(SRCS:.c=.o)
 
 all: $(TARGET)
