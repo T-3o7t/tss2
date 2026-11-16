@@ -1,0 +1,159 @@
+P550: <user>@<p550>:attestation_p550  TCTI: device:/dev/tpmrm0
+結果: results/p550-20261113-112800
+
+######## SSH 接続(パスワードを1回入力)
+
+######## verifier のビルド(WSL)
+
+######## 転送と attester のビルド(P550)
+riscv64
+crw-rw---- 1 tss tss 253, 65536 Nov 12 14:09 /dev/tpmrm0
+
+######## 1. probe・keys(P550、sudo)
+[sudo] password for <user>: 
+
+== 永続ハンドル ==
+(なし)
+
+== NV インデックス ==
+0x01c00002   1422 バイト  RSA 2048 EK 証明書
+0x01c0000a    803 バイト  ECC P-256 EK 証明書(このプログラムで使う)
+
+== このプログラムが使う鍵 ==
+EK: 0x81010002 に無いので、L-2 テンプレートで作る
+AK: owner 階層の primary key として作る
+EK 証明書: 803 バイト、公開鍵は L-2 テンプレートの EK と同じ
+       発行者: /C=DE/O=Infineon Technologies AG/OU=OPTIGA(TM)/CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 041
+       有効期限: Dec 31 23:59:59 9999 GMT
+
+== K 鍵の用意(既存の永続鍵があれば使い、無ければ作る) ==
+[PASS] K1  EK を用意できる
+       L-2 テンプレートで作った(endorsement 階層の primary key)
+[PASS] K2  AK を用意できる
+       ECC P-256 の restricted 署名鍵を作った(owner 階層の primary key)
+       AK の Name: 000b414955c255c0dfec84d149536af3608588d798143c6e58422b5afcb2c855d23e
+
+== EK 証明書 ==
+       NV 0x01c0000a から 803 バイト読んだ
+
+run/keys/ を Verifier に渡す
+
+結果: PASS 2 / FAIL 0 / SKIP 0
+Shared connection to <p550> closed.
+
+######## 2. challenge(WSL)
+
+== K 公開鍵の検査 ==
+[PASS] K3  EK 公開鍵が MakeCredential の前提を満たす
+[PASS] K4  AK 公開鍵が Quote 用の鍵の属性を持つ
+[PASS] K5  Verifier が計算した AK の Name が TPM の Name と一致
+
+== E EK 証明書(EK が本物の TPM にあるか) ==
+[PASS] E1  EK 証明書を X.509 として解析できる
+       発行者: /C=DE/O=Infineon Technologies AG/OU=OPTIGA(TM)/CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 041
+       有効期限: Dec 31 23:59:59 9999 GMT
+[PASS] E2  証明書の公開鍵が EK と一致
+[SKIP] E3  製造元の CA で証明書を検証できる: --ca / --ca-dir の指定が無い
+
+results/p550-20261113-112800/chal/ を Attester に渡す(results/p550-20261113-112800/st/ は手元に残す)
+
+結果: PASS 5 / FAIL 0 / SKIP 1
+
+######## 3. respond(P550、sudo)
+[sudo] password for <user>: 
+
+== K 鍵の用意(既存の永続鍵があれば使い、無ければ作る) ==
+[PASS] K1  EK を用意できる
+       L-2 テンプレートで作った(endorsement 階層の primary key)
+[PASS] K2  AK を用意できる
+       ECC P-256 の restricted 署名鍵を作った(owner 階層の primary key)
+
+== C credential activation(判定は Verifier が行う) ==
+[PASS] C1  ActivateCredential が成功する
+       cred_badname: TPM の応答: tpm:parameter(1):integrity check failed
+       cred_badhmac: TPM の応答: tpm:parameter(1):integrity check failed
+       cred_badek: TPM の応答: tpm:parameter(1):integrity check failed
+
+== Q Quote(PCR16 をリセットして測定値を記録する) ==
+[PASS] Q1  PCR16 に測定値を記録して Quote できる
+[PASS] Q1b 測定値を変えてもう一度 Quote できる(N4 用)
+
+== L イベントログ ==
+       /sys/kernel/security/tpm0/binary_bios_measurements から 3466 バイト読んだ
+
+run/resp/ を Verifier に渡す
+
+結果: PASS 5 / FAIL 0 / SKIP 0
+Shared connection to <p550> closed.
+
+######## 4. verify(WSL)
+
+== K 鍵の同一性 ==
+[PASS] K6  respond の AK が keys の AK と同じ
+
+== C credential activation(AK が EK と同じ TPM にあるか) ==
+[PASS] C1  ActivateCredential が成功する
+[PASS] C2  復元された値が Verifier の乱数と一致する
+[PASS] C3  AK と違う Name に束縛した credential を TPM が拒否する
+       TPM の応答: tpm:parameter(1):integrity check failed
+[PASS] C4  HMAC を1bit変えた credential を TPM が拒否する
+       TPM の応答: tpm:parameter(1):integrity check failed
+[PASS] C5  別の EK 宛てに作った credential を TPM が拒否する
+       TPM の応答: tpm:parameter(1):integrity check failed
+
+== Q Quote(nonce と PCR0〜7・16 を AK で署名させて検証する) ==
+[PASS] Q1  Attester が Quote と PCR 値を返した
+[PASS] Q2  TPMS_ATTEST の magic が TPM_GENERATED_VALUE
+[PASS] Q3  TPMS_ATTEST の type が ATTEST_QUOTE
+[PASS] Q4  extraData が Verifier の nonce と一致
+[PASS] Q5  quote 内の PCR 選択が要求どおり
+[PASS] Q6  署名を activation 済みの AK で検証できる
+[PASS] Q7  PCR 値から再計算した pcrDigest が一致
+[PASS] Q8  PCR16 が期待値(Reference Value)と一致
+       PCR16: 0e7a6956143420eaae81f4de26b910288fd02c4badf2446b1bcfa622ab447aad
+
+== N 攻撃・誤りの検知(Verifier が見破れるか) ==
+[PASS] N1  古い Quote を新しい nonce で検証すると不合格(再送の検知)
+[PASS] N2  Quote を1bit改ざんすると署名検証が不合格
+[PASS] N3  activation していない別の鍵では署名検証が不合格
+[PASS] N4  測定値が変わると Reference Value の照合だけが不合格
+
+== L イベントログ(PCR0〜7 が起動時の記録と一致するか) ==
+[PASS] L1  イベントログを解析できる
+       イベント 25 件、StartupLocality 0
+[FAIL] L2  リプレイした PCR0〜7 が Quote の値と一致: 一致しない: PCR0 PCR1 PCR2 PCR3 PCR4 PCR5 PCR6 PCR7
+       PCR0(2 件)
+         Quote : ceb3c5a9d14064a9f6c3e4efef58595d66e86c8031a44268457eec0c12d2d0f7
+         ログ  : 121264f78a081f64f8a0a17abac1a6558627c8b217d876336686fb380efbd939
+       PCR1(2 件)
+         Quote : 918368240a898543bd78b01a2fee0dca70aec33bb5d8d4453882bd8024fc2e01
+         ログ  : 8cd298c4232893dad02ba2ca8ec3cbf7035f5582c623055d19ec16b0c4cbc4c5
+       PCR2(1 件)
+         Quote : c913c326f14a2df8327f3057e647e7dcc57ceaa5fb6761fafdc9dcc73f70d639
+         ログ  : 3d458cfe55cc03ea1f443f1562beec8df51c75e14a9fcf9a7234a13f198e7969
+       PCR3(1 件)
+         Quote : c913c326f14a2df8327f3057e647e7dcc57ceaa5fb6761fafdc9dcc73f70d639
+         ログ  : 3d458cfe55cc03ea1f443f1562beec8df51c75e14a9fcf9a7234a13f198e7969
+       PCR4(4 件)
+         Quote : 20712de209fa3a6c33bf29fc84b304f67ba5cbd1226d43278ea4bba8d420a211
+         ログ  : cd3f9edbbedb47f250de04d0b3f7d7593c6efa2c20bb7a33429c0c0ea97b40eb
+       PCR5(4 件)
+         Quote : 98b5243d661ee4ec18ad6d47d2976daabc5c9d4e735cfb2e23cdd24068a96b23
+         ログ  : 48c23ab79f87849ed2ecbdc7398a4e2270bcb0207cab7fcd7ea06357b7cbbc79
+       PCR6(1 件)
+         Quote : c913c326f14a2df8327f3057e647e7dcc57ceaa5fb6761fafdc9dcc73f70d639
+         ログ  : 3d458cfe55cc03ea1f443f1562beec8df51c75e14a9fcf9a7234a13f198e7969
+       PCR7(8 件)
+         Quote : e051015c9af70f1883da413bee88db9fe096e11c5f42fd0b77bda5d02837bd14
+         ログ  : 9674aecd3f40b4a936ae19c8848ab95a8799d8897ffc40480599652e55d49332
+
+結果: PASS 19 / FAIL 1 / SKIP 0
+
+######## まとめ
+verifier のビルド(WSL)         0
+転送と attester のビルド(P550) 0
+1. probe・keys(P550、sudo)       0
+2. challenge(WSL)                  0
+3. respond(P550、sudo)            0
+4. verify(WSL)                     1
+結果の保存先: results/p550-20261113-112800

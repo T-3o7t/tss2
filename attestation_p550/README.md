@@ -39,6 +39,33 @@ VF$   ./verifier verify resp/ --state st/
 - 実機の TPM は `--tcti device:/dev/tpmrm0` で指定します。省略すると tctildr の既定のものを使います。
 - 終了コードは、全項目合格なら 0、不合格があれば 1、引数の誤りやファイル・TPM を扱えない場合は 2 です。
 
+## WSL から P550 を操作して一度に実行する(`run-p550.sh`)
+
+WSL(Verifier)から SSH で P550(Attester)を操作し、上の手順を1本のスクリプトでまとめて実行します。
+スクリプトは次のことを行います。
+- P550 へのソースの転送とビルド(`make attester`)
+- ファイルの行き来(scp)
+- 4ステップの実行
+
+```sh
+./run-p550.sh user@p550のホスト名かIP
+VERIFIER_ARGS="--ca infineon-root.pem --ca infineon-int.pem" ./run-p550.sh user@host   # E3 も確かめる
+ATTESTER_ARGS="--ak-handle 0x81000100" ./run-p550.sh user@host                       # 既存の AK を使う
+```
+
+- **パスワードを入力する回数**
+  - SSH は1回です。ControlMaster で接続を1本にまとめています。
+  - P550 の sudo は2回です。1回目は probe と keys、2回目は respond のときです。
+- **環境変数**
+  - `P550_DIR`:P550 側の作業ディレクトリ(既定 `attestation_p550`、ホームからの相対パス)
+  - `TCTI`:P550 の TPM(既定 `device:/dev/tpmrm0`)
+  - `ATTESTER_ARGS`:attester に足すオプション
+  - `VERIFIER_ARGS`:verifier challenge に足すオプション
+- **結果の置き場所**:`results/p550-日時/` に `keys/`・`chal/`・`st/`・`resp/` と、全出力のログ `log.txt` を残します。`results/` は git の管理外です。
+- **途中で止まる場合**:SSH で接続できない、ビルドに失敗する、`/dev/tpmrm0` が無い、keys・respond の出力が無い、のいずれかのときは、そこで止まります。終了コードは 2 です。
+- **不合格がある場合**:不合格があっても最後まで実行し、終了コードは 1 になります。最後に、ステップごとの終了コードの一覧を表示します。
+- **実行する場所**:パスワードを入力するので、自分の端末で実行してください。Claude Code からは `! ./run-p550.sh user@host` でも実行できます。
+
 ## 鍵の選び方(EK・IAK が既にあるか分からない場合)
 
 `attester probe` で、TPM に何があるかと、このプログラムがどの鍵を使うかを確認できます。
@@ -87,6 +114,14 @@ Attester が TPM の操作結果をファイルで返し、Verifier が判定し
 - **E3 には製造元の CA 証明書が必要です。** CA 証明書は TPM の製造元(Infineon など)が公開しています。中間 CA とルート CA を `--ca` で両方渡します。OpenSSL が知らない critical 拡張で失敗する場合は `--ignore-critical` を付けます。
 - **EK 証明書は ECC P-256 の低位範囲(`0x01C0000A`、L-2 テンプレート)だけを見ます。** 高位範囲(H テンプレート)の証明書しか無い TPM では、E2 で公開鍵が一致しません。
 - `/dev/tpmrm0` を使うには、通常 root 権限か tss グループへの所属が必要です。
+
+## 実機テストの記録
+
+実機での結果は `reports/` に残しています。各ディレクトリには、`REPORT.md`(結果と考察)と、ログ・受け渡しファイル一式が入っています。
+
+| 日時 | 結果 | 記録 |
+|---|---|---|
+| 2026-11-13 11:28 | PASS 19 / FAIL 1(L2)/ SKIP 0 | `reports/p550-20261113-112800/` |
 
 ## 動作確認
 
