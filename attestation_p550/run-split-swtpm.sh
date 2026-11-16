@@ -9,7 +9,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 PORT=${SWTPM_PORT:-2321}
 
 command -v swtpm >/dev/null || { echo "swtpm が必要" >&2; exit 1; }
-[ -x "$HERE/attester" ] && [ -x "$HERE/verifier" ] || { echo "先に make を実行" >&2; exit 1; }
+[ -x "$HERE/bin/attester" ] && [ -x "$HERE/bin/verifier" ] || { echo "先に make を実行" >&2; exit 1; }
 
 TMP=$(mktemp -d)
 PID=""
@@ -27,8 +27,8 @@ PID=$!
 sleep 0.5
 
 TCTI="swtpm:host=127.0.0.1,port=$PORT"
-ATT="$HERE/attester --tcti $TCTI --eventlog $TMP/no-eventlog ${ATTESTER_ARGS:-}"
-VF="$HERE/verifier --state $TMP/state"
+ATT="$HERE/bin/attester --tcti $TCTI --eventlog $TMP/no-eventlog ${ATTESTER_ARGS:-}"
+VF="$HERE/bin/verifier --state $TMP/state"
 RC=0
 
 echo "######## 1. attester probe"

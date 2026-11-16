@@ -64,7 +64,7 @@ stop() {
     finish
 }
 
-ATT="./attester --tcti $TCTI $ATTESTER_ARGS"
+ATT="./bin/attester --tcti $TCTI $ATTESTER_ARGS"
 # 1回の ssh -t の中なら sudo の認証はキャッシュされる。root で作った出力は
 # scp・削除できるように chown しておく
 REMOTE_CHOWN="sudo chown -R \$(id -un) run"
@@ -78,14 +78,14 @@ echo "######## SSH 接続(パスワードを1回入力)"
 ssh -fN -o ControlMaster=yes -o ControlPersist=10m -o ControlPath="$CP" \
     "$HOST" || stop "P550 に SSH で接続できない"
 
-run_step "verifier のビルド(WSL)" make -s -C "$HERE" verifier ||
+run_step "verifier のビルド(WSL)" make -s -C "$HERE" bin/verifier ||
     stop "verifier をビルドできない"
 
 prepare_remote() {
     "${SSH[@]}" "$HOST" "mkdir -p $P550_DIR" &&
         (cd "$HERE" && rsync -a -e "ssh -o ControlPath=$CP" \
-            ./*.c ./*.h Makefile "$HOST:$P550_DIR/") &&
-        "${SSH[@]}" "$HOST" "cd $P550_DIR && make -s attester &&
+            --delete Makefile common attester verifier "$HOST:$P550_DIR/") &&
+        "${SSH[@]}" "$HOST" "cd $P550_DIR && make -s bin/attester &&
             uname -m && ls -l /dev/tpmrm0"
 }
 run_step "転送と attester のビルド(P550)" prepare_remote ||
@@ -102,7 +102,7 @@ scp -q -o ControlPath="$CP" -r "$HOST:$P550_DIR/run/keys" "$RES/" ||
 
 # ---- 2. challenge(WSL)----
 # shellcheck disable=SC2086  # VERIFIER_ARGS は空白で分けて渡す
-run_step "2. challenge(WSL)" "$HERE/verifier" challenge "$RES/keys" \
+run_step "2. challenge(WSL)" "$HERE/bin/verifier" challenge "$RES/keys" \
     "$RES/chal" --state "$RES/st" $VERIFIER_ARGS
 [ -f "$RES/chal/nonce1.bin" ] || stop "challenge を作れなかった"
 scp -q -o ControlPath="$CP" -r "$RES/chal" "$HOST:$P550_DIR/run/" ||
@@ -118,7 +118,7 @@ scp -q -o ControlPath="$CP" -r "$HOST:$P550_DIR/run/resp" "$RES/" ||
     stop "resp を持ってこられない"
 
 # ---- 4. verify(WSL)----
-run_step "4. verify(WSL)" "$HERE/verifier" verify "$RES/resp" \
+run_step "4. verify(WSL)" "$HERE/bin/verifier" verify "$RES/resp" \
     --state "$RES/st"
 
 finish

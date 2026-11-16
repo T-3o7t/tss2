@@ -8,11 +8,13 @@
 
 | 役割 | ファイル | 中身 |
 |---|---|---|
-| Attester | `attester.c` | ESAPI で TPM を直接操作する。EK・AK の生成、ActivateCredential、PCR16 への測定値の記録、Quote、PCR_Read |
-| Verifier | `verifier.c`、`makecred.c` | TPM を使わず OpenSSL で独立に計算する。公開鍵の検査、MakeCredential、Quote の検証 |
+| Attester | `attester/attester.c` | ESAPI で TPM を直接操作する。EK・AK の生成、ActivateCredential、PCR16 への測定値の記録、Quote、PCR_Read |
+| Verifier | `verifier/verifier.c`、`verifier/makecred.c` | TPM を使わず OpenSSL で独立に計算する。公開鍵の検査、MakeCredential、Quote の検証 |
 | 流れと結果の表示 | `attest_flow.c` | 上の2つを交互に呼び、項目ごとに `[PASS]` / `[FAIL]` / `[SKIP]` を出す |
 
-`makecred.[ch]` は riv_attester_test の `ubuntu/makecred.[ch]` から写したものです。
+実行ファイルは `bin/attest_flow`、`.o` は `build/obj/` にできます(どちらも git の管理外)。
+
+`verifier/makecred.[ch]` は riv_attester_test の `ubuntu/makecred.[ch]` から写したものです。
 
 ## 鍵
 
@@ -67,11 +69,11 @@ SKIP になる場合があります。
 sudo apt-get install -y libtss2-dev libssl-dev swtpm
 make
 make run                       # 使い捨ての swtpm で実行(./run-swtpm.sh)
-./attest_flow --tcti device:/dev/tpmrm0   # 実 TPM(通常は sudo か tss グループ)
+bin/attest_flow --tcti device:/dev/tpmrm0   # 実 TPM(通常は sudo か tss グループ)
 ```
 
 - 終了コードは、全項目合格なら 0、不合格があれば 1、引数の誤りや TPM に接続できない場合は 2 です。
-- C3〜C5 では TPM がわざと拒否するので、ESYS のエラーログは既定で止めています。見たいときは `TSS2_LOG=esys+warning ./attest_flow ...` のように指定します。
+- C3〜C5 では TPM がわざと拒否するので、ESYS のエラーログは既定で止めています。見たいときは `TSS2_LOG=esys+warning bin/attest_flow ...` のように指定します。
 
 ## 注意
 

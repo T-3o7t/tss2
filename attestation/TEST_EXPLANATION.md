@@ -9,8 +9,8 @@
 
 | 役割 | ファイル | 使うもの | やること |
 |---|---|---|---|
-| Attester(検証される側) | `attester.c` / `attester.h` | ESAPI(tss2-esys)で TPM を直接操作 | EK・AK の生成、ActivateCredential、PCR16 への測定値の記録、Quote、PCR_Read |
-| Verifier(検証する側) | `verifier.c` / `verifier.h`、`makecred.c` / `makecred.h` | OpenSSL と tss2-mu だけ(TPM は使わない) | 公開鍵の属性検査、Name の計算、MakeCredential、Quote の検証 |
+| Attester(検証される側) | `attester/attester.c` / `attester.h` | ESAPI(tss2-esys)で TPM を直接操作 | EK・AK の生成、ActivateCredential、PCR16 への測定値の記録、Quote、PCR_Read |
+| Verifier(検証する側) | `verifier/verifier.c` / `verifier.h`、`verifier/makecred.c` / `makecred.h` | OpenSSL と tss2-mu だけ(TPM は使わない) | 公開鍵の属性検査、Name の計算、MakeCredential、Quote の検証 |
 | テストの進行と表示 | `attest_flow.c` | — | 上の2つを呼び、`check()` / `skip()` で結果を表示・集計する |
 | ビルド・実行 | `Makefile`、`run-swtpm.sh` | gcc、swtpm | `make` でビルド、`make run` で使い捨ての swtpm 上で実行 |
 
@@ -147,8 +147,8 @@ N4 は、「TPM は正直に報告している(署名も pcrDigest も正しい)
 sudo apt-get install -y libtss2-dev libssl-dev swtpm
 make
 make run                                   # run-swtpm.sh:一時ディレクトリで swtpm を起動(既定のポートは 2321、制御用は 2322)
-./attest_flow --tcti device:/dev/tpmrm0    # 実 TPM(sudo か tss グループが必要)
-TSS2_LOG=esys+warning ./attest_flow ...    # ESYS のエラーログを見たいとき
+bin/attest_flow --tcti device:/dev/tpmrm0    # 実 TPM(sudo か tss グループが必要)
+TSS2_LOG=esys+warning bin/attest_flow ...    # ESYS のエラーログを見たいとき
 ```
 
 `run-swtpm.sh` は `not-need-init,startup-clear` を指定して swtpm を起動し、終了時に trap で swtpm を止めて一時ディレクトリを消します。

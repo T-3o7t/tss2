@@ -6,34 +6,41 @@
 - 受け渡しは**ディレクトリ単位のファイル**で行い、scp などでマシン間をコピーします。
 - Verifier は TPM を使わないので、TPM の無いマシンでも動きます。
 
-| プログラム | 動かす場所 | ファイル |
-|---|---|---|
-| `attester` | TPM のある実機 | `att_main.c` + `attester.c` |
-| `verifier` | どこでもよい | `vf_main.c` + `verifier.c`、`makecred.c`、`ekcert.c`(EK 証明書)、`eventlog.c`(イベントログ) |
-| 共通 | — | `report.c`(結果の表示)、`flow.c`(PCR の選択、測定値、Q・N 群の判定)、`xfer.c`(受け渡しファイル) |
+| ディレクトリ | 中身 |
+|---|---|
+| `common/` | 両方で使う:`report.c`(結果の表示)、`xfer.c`(受け渡しファイル) |
+| `attester/` | `att_main.c` + `attester.c`(TPM を操作する) |
+| `verifier/` | `vf_main.c` + `verifier.c`、`makecred.c`、`ekcert.c`(EK 証明書)、`eventlog.c`(イベントログ)、`flow.c`(PCR の選択、測定値、Q・N 群の判定) |
+| `bin/`・`build/` | `make` が作る実行ファイルと `.o`(git の管理外) |
+| `results/`・`reports/` | `run-p550.sh` の結果(`results/` は git の管理外、残したいものを `reports/` に置く) |
 
-`attester.[ch]`・`verifier.[ch]`・`makecred.[ch]` は、`../attestation` のものをもとにしています。
+| プログラム | 動かす場所 | ソース |
+|---|---|---|
+| `bin/attester` | TPM のある実機 | `attester/`、`common/`、`verifier/` の `verifier.c`・`makecred.c`・`flow.c`・`ekcert.c`(EK・AK の検査と Quote の準備に使う) |
+| `bin/verifier` | どこでもよい | `verifier/`、`common/` |
+
+`attester/attester.[ch]`・`verifier/verifier.[ch]`・`verifier/makecred.[ch]` は、`../attestation` のものをもとにしています。
 `attester.[ch]` には、永続鍵と NV を扱う関数を追加しています。
 
 ## ビルド
 
 ```sh
 sudo apt-get install -y libtss2-dev libssl-dev   # swtpm は make run を使う場合だけ必要
-make            # attester と verifier
+make            # bin/attester と bin/verifier
 make run        # 使い捨ての swtpm 1台で、下の手順を順に実行する(./run-split-swtpm.sh)
 ```
 
 ## 手順
 
 ```sh
-P550$ ./attester probe                       # TPM にある永続鍵・NV を調べる(書き込みはしない)
-P550$ ./attester keys keys/                  # EK・AK を用意し、公開鍵と EK 証明書を書き出す
+P550$ bin/attester probe                       # TPM にある永続鍵・NV を調べる(書き込みはしない)
+P550$ bin/attester keys keys/                  # EK・AK を用意し、公開鍵と EK 証明書を書き出す
       (keys/ を Verifier のマシンへコピー)
-VF$   ./verifier challenge keys/ chal/ --state st/ [--ca 製造元のCA.pem]
+VF$   bin/verifier challenge keys/ chal/ --state st/ [--ca 製造元のCA.pem]
       (chal/ を P550 へコピー。st/ は Verifier の手元に残す)
-P550$ sudo ./attester respond chal/ resp/    # イベントログの読み出しに root が必要
+P550$ sudo bin/attester respond chal/ resp/    # イベントログの読み出しに root が必要
       (resp/ を Verifier のマシンへコピー)
-VF$   ./verifier verify resp/ --state st/
+VF$   bin/verifier verify resp/ --state st/
 ```
 
 - 実機の TPM は `--tcti device:/dev/tpmrm0` で指定します。省略すると tctildr の既定のものを使います。
@@ -43,7 +50,7 @@ VF$   ./verifier verify resp/ --state st/
 
 WSL(Verifier)から SSH で P550(Attester)を操作し、上の手順を1本のスクリプトでまとめて実行します。
 スクリプトは次のことを行います。
-- P550 へのソースの転送とビルド(`make attester`)
+- P550 へのソースの転送(`Makefile`・`common/`・`attester/`・`verifier/`)とビルド(`make bin/attester`)
 - ファイルの行き来(scp)
 - 4ステップの実行
 
