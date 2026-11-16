@@ -9,7 +9,7 @@ p550 版の流れ(EK・AK、ActivateCredential、Quote、イベントログ)に�
 2. enclave の report(SM の署名付き)を受け取る。
 3. そのハッシュを PCR16 に記録して Quote する。
 
-設計は `../attestation_optee` と同じで、違うのは TEE の部分だけです(`tee.h` は共通)。
+設計は `../attestation_optee` と同じで、違うのは TEE の部分だけです(`common/tee.h` は共通)。
 
 ## TEE とのやり取り
 
@@ -31,28 +31,45 @@ Verifier(WSL)                    QEMU ゲスト: tss2-attester(host)     enclave
 
 ## ファイル
 
+```
+attestation_keystone/
+├── README.md・Makefile
+├── CMakeLists.txt        keystone の examples としてビルドするためのもの
+├── build-keystone.sh     enclave と attester をビルドして build/ に置く
+├── run-keystone.sh       QEMU で 4 ステップを実行する
+├── common/               Attester・enclave・Verifier で使う(OpenSSL を使わない)
+├── attester/             QEMU ゲスト(host)で動かす Attester
+├── eapp/                 enclave
+├── verifier/             WSL で動かす Verifier
+├── tools/                enclave の測定値を計算するツール
+├── third_party/          Keystone の署名の検証コード
+├── bin/                  WSL 用の実行ファイル(make が作る。git の管理外)
+├── build/                ゲスト用の成果物と .o(git の管理外)
+└── results/              実行結果(git の管理外)
+```
+
 | ファイル | 動かす場所 | 内容 |
 |---|---|---|
-| `att_main.c` + `attester.c`・`xfer.c`・`report.c`・`common.c`・`keycheck.c`・`sha256.c` | ゲスト(host) | attester 本体。OpenSSL は使わない |
-| `tee_keystone.cpp` | ゲスト(host) | TEE の口(`tee_backend.h`)の Keystone 実装。enclave を起動して ocall でやり取りする |
-| `eapp/tee_attest.c` + `sha256.c` | enclave | tag・rd の計算と `attest_enclave`。libc は使わない |
-| `keystone_tee.h` | 共通 | ocall の ID、受け渡しの構造体、report の並び |
-| `CMakeLists.txt` | — | keystone の examples としてビルドするためのもの |
-| `vf_main.c` + `verifier.c`・`makecred.c`・`ekcert.c`・`eventlog.c`・`flow.c` | WSL | Verifier |
-| `tv_keystone.c` + `third_party/keystone-crypto/` | WSL | report の検証(`tee_verify.h`)の Keystone 実装 |
+| `common/tee.h`・`common/keystone_tee.h` | 共通 | tag・rd の計算の決まり。ocall の ID、受け渡しの構造体、report の並び |
+| `common/` の `xfer.c`・`report.c`・`common.c`・`keycheck.c`・`sha256.c` | 共通 | ファイルの受け渡し、結果の表示、EK・AK の属性の検査、SHA-256・HMAC |
+| `attester/att_main.c` + `attester.c` | ゲスト(host) | attester 本体。OpenSSL は使わない |
+| `attester/tee_keystone.cpp` | ゲスト(host) | TEE の口(`tee_backend.h`)の Keystone 実装。enclave を起動して ocall でやり取りする |
+| `eapp/tee_attest.c` + `common/sha256.c` | enclave | tag・rd の計算と `attest_enclave`。libc は使わない |
+| `verifier/vf_main.c` + `verifier.c`・`makecred.c`・`ekcert.c`・`eventlog.c`・`flow.c` | WSL | Verifier |
+| `verifier/tv_keystone.c` + `third_party/keystone-crypto/` | WSL | report の検証(`tee_verify.h`)の Keystone 実装 |
 | `tools/measure_keystone.c` | WSL | enclave の測定値をビルド成果物から計算する(riv からコピー) |
 
 ## ビルドと実行
 
 ```sh
-make                  # verifier と measure-keystone(WSL)
+make                  # bin/verifier と bin/measure-keystone(WSL)
 ./build-keystone.sh   # enclave と attester をビルドして build/ に置く
 ./run-keystone.sh     # QEMU を起動し、転送・4 ステップ・後片付けまで行う
 ```
 
 - **`build-keystone.sh`**
   - **keystone のツリーに書き込みます。** 書き込むのは次の2か所だけで、どちらも keystone の `feature/tani/test-program` ブランチにコミットしてあります。
-    - `examples/tss2-attest/`(このディレクトリのソースのコピー。毎回作り直す)
+    - `examples/tss2-attest/`(このディレクトリの `CMakeLists.txt`・`eapp/`・`common/`・`attester/` のコピー。毎回作り直す)
     - `examples/CMakeLists.txt` の末尾の、マーカー付きの読み込みの行(ディレクトリが無ければ読み込まない)
   - keystone の master には書き込みません。master をチェックアウトしていると止まります。
   - ソースを変えて実行したら、keystone 側で `examples/tss2-attest/` の差分をブランチにコミットします。
@@ -73,10 +90,10 @@ make                  # verifier と measure-keystone(WSL)
 
 ```sh
 ゲスト$ ./tss2-attester --tcti device:/dev/tpmrm0 --tee . keys keys/
-WSL$    ./verifier challenge keys/ chal/ --state st/ \
+WSL$    bin/verifier challenge keys/ chal/ --state st/ \
             --sm-pubkey build/sm-pubkey.hex --enclave-ref build/enclave.refv
 ゲスト$ ./tss2-attester --tcti device:/dev/tpmrm0 --tee . respond chal/ resp/
-WSL$    ./verifier verify resp/ --state st/
+WSL$    bin/verifier verify resp/ --state st/
 ```
 
 `--tee DIR` は、`tee-attest-eapp`・`eyrie-rt`・`loader.bin` のあるディレクトリです。
@@ -96,6 +113,8 @@ K・C・Q・N1〜N4・E・L 群は `../attestation_p550` と同じです。T 群
 ## 注意
 
 - **enclave は `-Wl,--no-relax` でリンクします。** eyrie は gp を設定しません。リンカが静的変数への参照を gp 相対に置き換えると、enclave の中でページフォルトになります(`[runtime] page fault ... scause: 0xd`)。
+- `common/` と `attester/` は、keystone の SDK より先に探すようにしています(`CMakeLists.txt`)。SDK の `include/host` にも `common.h` があるためです。
+- `TPM_DIR` を変えるときは、短いパスにします。QEMU は 108 バイト以上の UNIX ソケットのパスを受け付けません。
 - `build-keystone.sh` を実行すると、keystone の opensbi なども作り直されることがあります。その場合でも T3 は、そのとき集めた eapp・eyrie-rt・loader.bin から計算するので一致します。
 - このツリーの Linux にはイベントログが渡っていないので、L 群は SKIP になります(U-Boot は TPM に measured boot をしている)。
 

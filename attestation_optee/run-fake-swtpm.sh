@@ -9,8 +9,8 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 PORT=${SWTPM_PORT:-2321}
 
 command -v swtpm >/dev/null || { echo "swtpm が必要" >&2; exit 1; }
-[ -x "$HERE/attester-fake" ] && [ -x "$HERE/verifier" ] ||
-    { echo "先に make verifier attester-fake を実行" >&2; exit 1; }
+[ -x "$HERE/bin/attester-fake" ] && [ -x "$HERE/bin/verifier" ] ||
+    { echo "先に make bin/verifier bin/attester-fake を実行" >&2; exit 1; }
 
 TMP=$(mktemp -d)
 PID=""
@@ -32,8 +32,8 @@ printf 'sha256:%s\n' "$(printf '%s' 'tss2-attest fake TA' | sha256sum | cut -d' 
     > "$TMP/ta.refv"
 
 TCTI="swtpm:host=127.0.0.1,port=$PORT"
-ATT="$HERE/attester-fake --tcti $TCTI --tee $TMP/tee --eventlog $TMP/no-eventlog ${ATTESTER_ARGS:-}"
-VF="$HERE/verifier --state $TMP/state"
+ATT="$HERE/bin/attester-fake --tcti $TCTI --tee $TMP/tee --eventlog $TMP/no-eventlog ${ATTESTER_ARGS:-}"
+VF="$HERE/bin/verifier --state $TMP/state"
 RC=0
 
 echo "######## 1. attester probe"

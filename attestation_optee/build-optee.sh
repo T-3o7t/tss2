@@ -2,7 +2,7 @@
 # OP-TEE の QEMU ゲストで動かすもの(TA と attester)をビルドし、build/ に置く。
 #
 # 1. attestation PTA(CFG_ATTESTATION_PTA=y)が optee_os にあるか確かめる
-# 2. TA: ta/ と tee.h を build/ta にコピーし、Buildroot の出力にある
+# 2. TA: ta/ と common/tee.h を build/ta にコピーし、Buildroot の出力にある
 #    TA devkit(export-ta_rv64)でビルドする
 # 3. attester: Buildroot の RISC-V ツールチェーンと sysroot
 #    (libtss2・libteec)でビルドする
@@ -46,7 +46,7 @@ export PATH
 rm -rf "$OUT/ta"
 mkdir -p "$OUT/ta/common"
 cp -r "$HERE/ta/." "$OUT/ta/"
-cp "$HERE/tee.h" "$OUT/ta/common/"
+cp "$HERE/common/tee.h" "$OUT/ta/common/"
 make -C "$OUT/ta" CROSS_COMPILE="$CROSS_COMPILE" \
     TA_DEV_KIT_DIR="$TA_DEV_KIT_DIR" O=out
 cp "$OUT/ta/out/$TA_UUID.ta" "$OUT/"

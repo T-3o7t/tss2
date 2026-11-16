@@ -1,5 +1,3 @@
 build/
 results/
-verifier
-attester-fake
-*.o
+bin/

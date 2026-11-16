@@ -14,30 +14,34 @@ set(package_script "./tss2-attester probe")
 set(eyrie_plugins "none")
 set(src "${CMAKE_CURRENT_LIST_DIR}")
 
-# eapp: libc を使わない。SHA-256・HMAC は sha256.c
+# eapp: libc を使わない。SHA-256・HMAC は common/sha256.c
 # --no-relax: eyrie は gp を設定しないので、リンカが静的変数への参照を
 # gp 相対に置き換えると、enclave の中でページフォルトになる
-add_executable(${eapp_bin} ${src}/eapp/tee_attest.c ${src}/sha256.c)
+add_executable(${eapp_bin} ${src}/eapp/tee_attest.c ${src}/common/sha256.c)
 target_link_libraries(${eapp_bin} "-nostdlib -static -Wl,--no-relax"
   ${KEYSTONE_LIB_EAPP} ${KEYSTONE_LIB_EDGE})
+# 自前の common/ を SDK より先に探す(SDK にも common.h がある)
 target_include_directories(${eapp_bin}
+  PUBLIC ${src}/common
   PUBLIC ${KEYSTONE_SDK_DIR}/include/app
-  PUBLIC ${KEYSTONE_SDK_DIR}/include/edge
-  PUBLIC ${src})
+  PUBLIC ${KEYSTONE_SDK_DIR}/include/edge)
 
 # host: TPM を操作する attester 本体(C)と、enclave を起動する部分(C++)
 add_executable(${host_bin}
-  ${src}/att_main.c ${src}/attester.c ${src}/xfer.c ${src}/report.c
-  ${src}/common.c ${src}/keycheck.c ${src}/sha256.c ${src}/tee_keystone.cpp)
+  ${src}/attester/att_main.c ${src}/attester/attester.c
+  ${src}/attester/tee_keystone.cpp
+  ${src}/common/common.c ${src}/common/xfer.c ${src}/common/report.c
+  ${src}/common/keycheck.c ${src}/common/sha256.c)
 target_link_libraries(${host_bin}
   ${KEYSTONE_LIB_HOST} ${KEYSTONE_LIB_EDGE}
   tss2-tctildr tss2-esys tss2-rc tss2-mu)
 set_target_properties(${host_bin}
   PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
 target_include_directories(${host_bin}
+  PUBLIC ${src}/common
+  PUBLIC ${src}/attester
   PUBLIC ${KEYSTONE_SDK_DIR}/include/host
-  PUBLIC ${KEYSTONE_SDK_DIR}/include/edge
-  PUBLIC ${src})
+  PUBLIC ${KEYSTONE_SDK_DIR}/include/edge)
 
 # eyrie runtime と .ke パッケージ
 set(eyrie_files_to_copy .options_log eyrie-rt loader.bin)

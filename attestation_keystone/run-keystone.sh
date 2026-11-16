@@ -157,7 +157,7 @@ scp "${SCP_OPTS[@]}" -r "$HOST:$GDIR/run/keys" "$RES/" || stop "keys を持っ�
 
 # ---- 2. challenge ----
 # shellcheck disable=SC2086
-run_step "2. challenge(WSL)" "$HERE/verifier" challenge "$RES/keys" \
+run_step "2. challenge(WSL)" "$HERE/bin/verifier" challenge "$RES/keys" \
     "$RES/chal" --state "$RES/st" --sm-pubkey "$BUILD/sm-pubkey.hex" \
     --enclave-ref "$BUILD/enclave.refv" $VERIFIER_ARGS
 [ -f "$RES/chal/nonce1.bin" ] || stop "challenge を作れなかった"
@@ -169,7 +169,7 @@ gssh "test -f $GDIR/run/resp/ak.name" || stop "respond の出力が無い"
 scp "${SCP_OPTS[@]}" -r "$HOST:$GDIR/run/resp" "$RES/" || stop "resp を持ってこられない"
 
 # ---- 4. verify ----
-run_step "4. verify(WSL)" "$HERE/verifier" verify "$RES/resp" --state "$RES/st"
+run_step "4. verify(WSL)" "$HERE/bin/verifier" verify "$RES/resp" --state "$RES/st"
 
 cp "$BUILD/enclave.refv" "$BUILD/sm-pubkey.hex" "$RES/"
 finish

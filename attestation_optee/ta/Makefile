@@ -1,5 +1,5 @@
 # tss2-attest TA — OP-TEE の TA devkit(ta_dev_kit.mk)でビルドする。
-# ../build-optee.sh が、このディレクトリと ../tee.h をビルド用の場所に
+# ../build-optee.sh が、このディレクトリと ../common/tee.h をビルド用の場所に
 # コピーしてから
 #   make CROSS_COMPILE=riscv64-linux- TA_DEV_KIT_DIR=<export-ta_rv64> O=out
 # を実行する。

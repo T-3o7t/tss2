@@ -1,35 +1,54 @@
+# ソースの置き場所
+#   common/    Attester・enclave・Verifier で使う(OpenSSL を使わない)
+#   attester/  QEMU ゲストで動かす Attester と、TEE の口(tee_backend.h)の実装
+#   verifier/  WSL で動かす Verifier と、TEE のレポートの検証(tee_verify.h)の実装
+#   eapp/      enclave(build-keystone.sh が keystone の examples としてビルドする)
+#   tools/     enclave の測定値を計算するツール
+# Attester と enclave は CMakeLists.txt でビルドする(build-keystone.sh)。
+# WSL 用の実行ファイルは bin/、.o は build/obj/ に作る
 CC      = gcc
-CFLAGS  = -Wall -Wextra -O2
+INC     = -Icommon -Iattester -Iverifier
+CFLAGS  = -Wall -Wextra -O2 $(INC)
 # Verifier は TPM に触らないので、tss2-mu・tss2-rc と OpenSSL だけでよい
 VFLIBS  = -ltss2-rc -ltss2-mu -lcrypto
 
 # Keystone の SM・enclave の署名(SHA3-512 を使う Ed25519 の変種)の検証コード。
 # OpenSSL の Ed25519 では検証できないので同梱している(third_party/keystone-crypto)
 KC      = third_party/keystone-crypto
-KC_OBJ  = $(KC)/fe.o $(KC)/ge.o $(KC)/sc.o $(KC)/verify.o $(KC)/sha3.o
+KC_SRC  = $(addprefix $(KC)/,fe.c ge.c sc.c verify.c sha3.c)
 
-VF_OBJ  = vf_main.o xfer.o ekcert.o eventlog.o report.o common.o flow.o \
-          verifier.o makecred.o keycheck.o tv_keystone.o
+VF_SRC  = $(addprefix common/,common.c xfer.c report.c keycheck.c) \
+          $(addprefix verifier/,vf_main.c verifier.c makecred.c ekcert.c \
+                                eventlog.c flow.c tv_keystone.c)
+OBJDIR  = build/obj
+VF_OBJ  = $(patsubst %.c,$(OBJDIR)/%.o,$(VF_SRC))
+KC_OBJ  = $(patsubst %.c,$(OBJDIR)/%.o,$(KC_SRC))
+HDRS    = $(wildcard common/*.h attester/*.h verifier/*.h)
 
-all: verifier measure-keystone
+all: bin/verifier bin/measure-keystone
 
 # WSL で動かす Verifier
-verifier: $(VF_OBJ) $(KC_OBJ)
+bin/verifier: $(VF_OBJ) $(KC_OBJ)
+	@mkdir -p $(@D)
 	$(CC) -o $@ $^ $(VFLIBS)
 
-tv_keystone.o: tv_keystone.c *.h
+$(OBJDIR)/verifier/tv_keystone.o: verifier/tv_keystone.c $(HDRS)
+	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -I$(KC) -c $< -o $@
 
-%.o: %.c *.h
-	$(CC) $(CFLAGS) -c $< -o $@
-
-$(KC)/%.o: $(KC)/%.c
+$(OBJDIR)/$(KC)/%.o: $(KC)/%.c
+	@mkdir -p $(@D)
 	$(CC) -O2 -I$(KC) -c $< -o $@
 
+$(OBJDIR)/%.o: %.c $(HDRS)
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
+
 # enclave の測定値(Reference Value)をビルド成果物から計算するツール
-measure-keystone: tools/measure_keystone.c $(KC)/sha3.o
+bin/measure-keystone: tools/measure_keystone.c $(OBJDIR)/$(KC)/sha3.o
+	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -I$(KC) -o $@ $^
 
-.PHONY: clean
+.PHONY: all clean
 clean:
-	rm -f *.o $(KC)/*.o verifier measure-keystone
+	rm -rf $(OBJDIR) bin

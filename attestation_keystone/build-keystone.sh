@@ -1,8 +1,8 @@
 #!/bin/sh
 # Keystone の QEMU ゲストで動かすもの(enclave と attester)をビルドし、build/ に置く。
 #
-# 1. CMakeLists.txt と必要なソースを $KEYSTONE_DIR/examples/tss2-attest/ に
-#    コピーする(毎回作り直す)
+# 1. CMakeLists.txt と、eapp/・common/・attester/ のうち必要なソースを
+#    $KEYSTONE_DIR/examples/tss2-attest/ に同じ並びでコピーする(毎回作り直す)
 # 2. $KEYSTONE_DIR/examples/CMakeLists.txt に add_subdirectory(tss2-attest) を
 #    マーカー付きで足す(何度実行しても1回だけ)。keystone では
 #    feature/tani/test-program ブランチにコミットしてあるので、通常は何もしない
@@ -47,13 +47,15 @@ export PATH
 
 # 1. ソースのコピー
 rm -rf "$DEST"
-mkdir -p "$DEST/eapp"
+mkdir -p "$DEST/eapp" "$DEST/common" "$DEST/attester"
 cp "$HERE/CMakeLists.txt" "$DEST/"
 cp "$HERE/eapp/tee_attest.c" "$DEST/eapp/"
-for f in att_main.c attester.c attester.h xfer.c xfer.h report.c report.h \
-         common.c common.h keycheck.c keycheck.h sha256.c sha256.h tee.h \
-         tee_backend.h keystone_tee.h tee_keystone.cpp; do
-    cp "$HERE/$f" "$DEST/"
+for f in common.c common.h xfer.c xfer.h report.c report.h keycheck.c keycheck.h \
+         sha256.c sha256.h tee.h keystone_tee.h; do
+    cp "$HERE/common/$f" "$DEST/common/"
+done
+for f in att_main.c attester.c attester.h tee_backend.h tee_keystone.cpp; do
+    cp "$HERE/attester/$f" "$DEST/attester/"
 done
 echo "build-keystone: ソースを $DEST にコピーした" >&2
 
@@ -83,8 +85,8 @@ mkdir -p "$OUT"
 for f in tss2-attester tee-attest-eapp eyrie-rt loader.bin; do
     cp "$EXDIR/tss2-attest/$f" "$OUT/"
 done
-make -s -C "$HERE" measure-keystone
-"$HERE/measure-keystone" "$OUT/tee-attest-eapp" "$OUT/eyrie-rt" "$OUT/loader.bin" \
+make -s -C "$HERE" bin/measure-keystone
+"$HERE/bin/measure-keystone" "$OUT/tee-attest-eapp" "$OUT/eyrie-rt" "$OUT/loader.bin" \
     > "$OUT/enclave.refv"
 echo "build-keystone: $OUT/enclave.refv ($(cut -c1-16 "$OUT/enclave.refv")...)" >&2
 

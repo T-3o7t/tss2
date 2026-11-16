@@ -24,20 +24,37 @@ Verifier(WSL)                    QEMU ゲスト: attester(REE)            TA(OP-
 
 - **TEE のレポートを Quote に束縛する**:PCR16 に SHA-256(レポート) を記録し、AK で Quote します。AK は ActivateCredential で EK と同じ TPM にあると確かめた鍵です。そのため、Quote によって「この TPM のある機械で、このレポートが作られた」ことを示せます(T6)。
 - **credential を TEE に渡す**:S を知っているのは Verifier と TPM だけです。TA が S で計算した tag が合えば、S が TA に届いたことが分かります(T5)。tag は rd に入り、rd は PTA の署名の対象です。そのため、tag はこの TA の実行で計算されたものだと確かめられます(T4)。
-- 計算の決まりは `tee.h` にあります。Verifier は tag と rd を OpenSSL で独立に計算し直します。
+- 計算の決まりは `common/tee.h` にあります。Verifier は tag と rd を OpenSSL で独立に計算し直します。
 
 **限界**:S は信頼しない REE(Linux の attester)を通って TA に届くので、REE は S を見ることができます。tag で分かるのは、S が TA に届いたことと、そのレポートと同じ実行で使われたことまでです。
 
 ## ファイル
 
+```
+attestation_optee/
+├── README.md・Makefile
+├── build-optee.sh        TA と attester をクロスビルドして build/ に置く
+├── run-optee.sh          QEMU で 4 ステップを実行する
+├── run-fake-swtpm.sh     swtpm と偽の TEE で 4 ステップを実行する(make run)
+├── common/               Attester と Verifier の両方で使う(OpenSSL を使わない)
+├── attester/             QEMU ゲストで動かす Attester
+├── verifier/             WSL で動かす Verifier
+├── ta/                   OP-TEE の TA
+├── bin/                  WSL 用の実行ファイル(make が作る。git の管理外)
+├── build/                ゲスト用の成果物と .o(git の管理外)
+└── results/              実行結果(git の管理外)
+```
+
 | ファイル | 動かす場所 | 内容 |
 |---|---|---|
-| `att_main.c` + `attester.c`・`xfer.c`・`report.c`・`common.c`・`keycheck.c`・`sha256.c` | ゲスト | attester 本体。OpenSSL は使わない |
-| `tee_optee.c` | ゲスト | TEE の口(`tee_backend.h`)の OP-TEE 実装。libteec で TA を呼ぶ |
+| `common/tee.h` | 共通 | tag・rd の計算の決まり、受け渡しのファイル名 |
+| `common/` の `xfer.c`・`report.c`・`common.c`・`keycheck.c`・`sha256.c` | 共通 | ファイルの受け渡し、結果の表示、EK・AK の属性の検査、SHA-256・HMAC |
+| `attester/att_main.c` + `attester.c` | ゲスト | attester 本体。OpenSSL は使わない |
+| `attester/tee_optee.c` | ゲスト | TEE の口(`tee_backend.h`)の OP-TEE 実装。libteec で TA を呼ぶ |
+| `attester/tee_fake.c` | WSL | TA と PTA の真似。`make run`(swtpm での確認)専用 |
 | `ta/` | ゲスト(OP-TEE) | TA。HMAC・SHA-256 は GP の API、レポートは attestation PTA |
-| `vf_main.c` + `verifier.c`・`makecred.c`・`ekcert.c`・`eventlog.c`・`flow.c` | WSL | Verifier |
-| `tv_optee.c` | WSL | TEE のレポートの検証(`tee_verify.h`)の OP-TEE 実装 |
-| `tee_fake.c` | WSL | TA と PTA の真似。`make run`(swtpm での確認)専用 |
+| `verifier/vf_main.c` + `verifier.c`・`makecred.c`・`ekcert.c`・`eventlog.c`・`flow.c` | WSL | Verifier |
+| `verifier/tv_optee.c` | WSL | TEE のレポートの検証(`tee_verify.h`)の OP-TEE 実装 |
 
 - `p550` から次のように変えました。
   - EK・AK の属性の検査を `keycheck.c` に分けた(Attester から OpenSSL を外すため)。
@@ -46,7 +63,7 @@ Verifier(WSL)                    QEMU ゲスト: attester(REE)            TA(OP-
 ## ビルドと実行
 
 ```sh
-make                # verifier(WSL)
+make                # bin/verifier(WSL)
 make run            # swtpm と偽の TEE で 4 ステップを確かめる(QEMU 不要)
 ./build-optee.sh    # TA と attester をクロスビルドして build/ に置く
 ./run-optee.sh      # QEMU を起動し、転送・4 ステップ・後片付けまで行う
@@ -68,9 +85,9 @@ make run            # swtpm と偽の TEE で 4 ステップを確かめる(QEMU
 
 ```sh
 ゲスト$ ./attester --tcti device:/dev/tpmrm0 keys keys/
-WSL$    ./verifier challenge keys/ chal/ --state st/ --ta-ref build/ta.refv
+WSL$    bin/verifier challenge keys/ chal/ --state st/ --ta-ref build/ta.refv
 ゲスト$ ./attester --tcti device:/dev/tpmrm0 respond chal/ resp/
-WSL$    ./verifier verify resp/ --state st/
+WSL$    bin/verifier verify resp/ --state st/
 ```
 
 ## テスト項目

@@ -1,5 +1,3 @@
 build/
 results/
-verifier
-measure-keystone
-*.o
+bin/
