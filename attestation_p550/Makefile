@@ -4,6 +4,7 @@
 #   verifier/  Verifier。Attester も EK・AK の検査と Quote の作成に
 #              verifier.c・makecred.c・flow.c・ekcert.c を使う
 # 実行ファイルは bin/、.o は build/obj/ に作る
+# -I を変えたら compile_flags.txt(nvim の clangd がヘッダを探すのに使う)も合わせる
 # run-p550.sh は Makefile・common/・attester/・verifier/ を P550 に送り、
 # P550 の上で make bin/attester を実行する
 CC      = gcc

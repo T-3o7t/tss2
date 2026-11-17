@@ -12,6 +12,7 @@
 | `attester/` | `att_main.c` + `attester.c`(TPM を操作する) |
 | `verifier/` | `vf_main.c` + `verifier.c`、`makecred.c`、`ekcert.c`(EK 証明書)、`eventlog.c`(イベントログ)、`flow.c`(PCR の選択、測定値、Q・N 群の判定) |
 | `bin/`・`build/` | `make` が作る実行ファイルと `.o`(git の管理外) |
+| `compile_flags.txt` | clangd(nvim など)がヘッダを見つけるための `-I`。Makefile の `CFLAGS` と合わせる |
 | `results/`・`reports/` | `run-p550.sh` の結果(`results/` は git の管理外、残したいものを `reports/` に置く) |
 
 | プログラム | 動かす場所 | ソース |

@@ -34,6 +34,7 @@ Verifier(WSL)                    QEMU ゲスト: tss2-attester(host)     enclave
 ```
 attestation_keystone/
 ├── README.md・Makefile
+├── compile_flags.txt     clangd(nvim など)がヘッダを見つけるための -I。Makefile と合わせる
 ├── CMakeLists.txt        keystone の examples としてビルドするためのもの
 ├── build-keystone.sh     enclave と attester をビルドして build/ に置く
 ├── run-keystone.sh       QEMU で 4 ステップを実行する

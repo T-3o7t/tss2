@@ -1,0 +1,6 @@
+-Wall
+-Wextra
+-Icommon
+-Iattester
+-Iverifier
+-Ithird_party/keystone-crypto

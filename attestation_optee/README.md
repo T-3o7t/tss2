@@ -33,6 +33,7 @@ Verifier(WSL)                    QEMU ゲスト: attester(REE)            TA(OP-
 ```
 attestation_optee/
 ├── README.md・Makefile
+├── compile_flags.txt     clangd(nvim など)がヘッダを見つけるための -I。Makefile と合わせる
 ├── build-optee.sh        TA と attester をクロスビルドして build/ に置く
 ├── run-optee.sh          QEMU で 4 ステップを実行する
 ├── run-fake-swtpm.sh     swtpm と偽の TEE で 4 ステップを実行する(make run)

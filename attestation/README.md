@@ -13,6 +13,7 @@
 | 流れと結果の表示 | `attest_flow.c` | 上の2つを交互に呼び、項目ごとに `[PASS]` / `[FAIL]` / `[SKIP]` を出す |
 
 実行ファイルは `bin/attest_flow`、`.o` は `build/obj/` にできます(どちらも git の管理外)。
+`compile_flags.txt` は、clangd(nvim など)がヘッダを見つけるための `-I` です。Makefile の `CFLAGS` と合わせます。
 
 `verifier/makecred.[ch]` は riv_attester_test の `ubuntu/makecred.[ch]` から写したものです。
 

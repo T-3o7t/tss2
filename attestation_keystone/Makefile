@@ -6,6 +6,7 @@
 #   tools/     enclave の測定値を計算するツール
 # Attester と enclave は CMakeLists.txt でビルドする(build-keystone.sh)。
 # WSL 用の実行ファイルは bin/、.o は build/obj/ に作る
+# -I を変えたら compile_flags.txt(nvim の clangd がヘッダを探すのに使う)も合わせる
 CC      = gcc
 INC     = -Icommon -Iattester -Iverifier
 CFLAGS  = -Wall -Wextra -O2 $(INC)

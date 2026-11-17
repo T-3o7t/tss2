@@ -3,6 +3,7 @@
 #   attester/      TPM を操作する側(EK・AK、ActivateCredential、Quote)
 #   verifier/      確かめる側(MakeCredential、Quote の検証)
 # 実行ファイルは bin/、.o は build/obj/ に作る
+# -I を変えたら compile_flags.txt(nvim の clangd がヘッダを探すのに使う)も合わせる
 CC      = gcc
 CFLAGS  = -Wall -Wextra -O2 -I/usr/include/tss2 -Iattester -Iverifier
 LDFLAGS = -ltss2-tctildr -ltss2-esys -ltss2-rc -ltss2-mu -lcrypto

@@ -4,6 +4,7 @@
 #   verifier/  WSL で動かす Verifier と、TEE のレポートの検証(tee_verify.h)の実装
 #   ta/        OP-TEE の TA(build-optee.sh が TA devkit でビルドする)
 # WSL 用の実行ファイルは bin/、.o は build/obj/ に作る
+# -I を変えたら compile_flags.txt(nvim の clangd がヘッダを探すのに使う)も合わせる
 CC      = gcc
 INC     = -Icommon -Iattester -Iverifier -Ita/include
 CFLAGS  = -Wall -Wextra -O2 $(INC)
