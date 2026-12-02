@@ -7,7 +7,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 PORT=${SWTPM_PORT:-2321}
 
 command -v swtpm >/dev/null || { echo "swtpm が必要" >&2; exit 1; }
-[ -x "$HERE/attest_flow" ] || { echo "先に make を実行" >&2; exit 1; }
+[ -x "$HERE/bin/attest_flow" ] || { echo "先に make を実行" >&2; exit 1; }
 
 TMP=$(mktemp -d)
 PID=""
@@ -23,4 +23,4 @@ swtpm socket --tpm2 --tpmstate dir="$TMP" \
 PID=$!
 sleep 0.5
 
-"$HERE/attest_flow" --tcti "swtpm:host=127.0.0.1,port=$PORT"
+"$HERE/bin/attest_flow" --tcti "swtpm:host=127.0.0.1,port=$PORT"

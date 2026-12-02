@@ -260,8 +260,9 @@ int main(void){
     Select_PCR.pcrSelections[0].pcrSelect[0] = 0x55;
     Select_PCR.pcrSelections[0].pcrSelect[1] = 0x00;
     /* PCR16(bit0)を選択に含める。直前でnonceのダイジェストをPCR16へ
-     * extendしているため、quoteの対象に含めないとfreshness確認の
-     * 意味がなくなってしまう。 */
+     * extendしているため、PCR16を選択に含めないと、そのextendの結果が
+     * quoteのpcrDigestに反映されない。(nonce自体はqualifyingDataとして
+     * quoteのextraDataにも入る) */
     Select_PCR.pcrSelections[0].pcrSelect[2] = 0x01;
 
     rc = Esys_Quote(
