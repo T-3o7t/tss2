@@ -1,0 +1,24 @@
+CC      = gcc
+CFLAGS  = -Wall -O2
+LDFLAGS =
+
+TARGET  = pcr_read_raw
+
+SRCS    = pcr_read_raw.c
+OBJS    = $(SRCS:.c=.o)
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CC) -o $@ $^ $(LDFLAGS)
+
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+.PHONY: clean
+clean:
+	rm -f $(OBJS) $(TARGET)
+
+.PHONY: run
+run: $(TARGET)
+	./$(TARGET)
