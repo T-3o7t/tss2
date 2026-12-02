@@ -56,7 +56,7 @@ static void print_pcr_values(const TPML_PCR_SELECTION *select_Out, const TPML_DI
                 const TPM2B_DIGEST *digest = &pcrValues->digests[value_idx++];
                 printf("PCR[%2u]: ", pcr_index);
                 for (UINT16 i = 0; i < digest->size; i++) {
-                    printf("%02x", digest->buffer[i]);
+                    printf("%02X", digest->buffer[i]);
                 }
                 printf("\n");
             }
