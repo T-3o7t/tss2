@@ -13,8 +13,10 @@ static uint16_t read_u16(const uint8_t *p) {
 }
 
 /*
+ * compute_pe_image_hash: PEファイルのAuthenticode方式のハッシュ値(SHA-256)を計算する
  *   filepath  - 対象PEファイルのパス
  *   out_hash  - 32バイトのSHA-256結果格納先
+ * 戻り値: 0=成功, -1=失敗
  */
 static int compute_pe_image_hash(const char *filepath, uint8_t out_hash[32]) {
     FILE *fp;
@@ -172,7 +174,7 @@ static int compute_pe_image_hash(const char *filepath, uint8_t out_hash[32]) {
         EVP_DigestUpdate(ctx, data + pos, security_dir_entry_offset - pos);
         pos = security_dir_entry_offset + 8; /* エントリ(8バイト)を読み飛ばす */
     } else {
-        /* Securityディレクトリエントリが存在しない場合はヘッダ末尾まで進める */
+        /* Securityディレクトリエントリが存在しない場合はヘッダ末尾(SizeOfHeaders)までハッシュする */
         EVP_DigestUpdate(ctx, data + pos, size_of_headers - pos);
         pos = size_of_headers;
     }

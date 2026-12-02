@@ -1,28 +1,29 @@
 /*
- * tpm2_pcrextend の動作を再現するプログラム (OpenSSL版)
+ * event log の計測値から PCR4 の値を再計算するプログラム (OpenSSL版)
  *
  * PCR extend の定義:
- *     PCR_new = HASH( PCR_old || value )
+ *     PCR_new = SHA-256( PCR_old || value )
  *
- * 本プログラムでは SHA-256 (32バイト) を使用し、
- * A, B, C, D の4つの値(各32バイト=64文字の16進文字列)を
- * この順番で extend していく。
+ * PCR4 の初期値を 0 (32バイト) とし、次の4つの値をこの順番で extend する。
+ *     1. event log の EventNum 9 のダイジェスト (ソースに記述)
+ *     2. event log の EventNum 13 のダイジェスト (ソースに記述)
+ *     3. event log の EventNum 20 のダイジェスト (ソースに記述)
+ *     4. 引数で与えた値 (EventNum 23 のダイジェストの代わり)
+ * 4つ目には、PE_Image_Hash で計算した PE ファイルのハッシュ値を与える。
+ * 初期値、各値を extend した後の値、最後の PCR4 の値を16進で表示する。
+ * 最後の値は、TPM から読み出した PCR4 の値と比べる。
  *
- * SHA-256の計算には OpenSSL の libcrypto を使用する。
+ * SHA-256 の計算には OpenSSL の libcrypto を使用する。
  *
  * 必要パッケージ (Ubuntu/Debianの場合):
  *     sudo apt-get install libssl-dev
  *
  * ビルド:
- *     gcc -O2 -o pcrextend_ssl pcrextend_ssl.c -lcrypto
- *
- * ※ OpenSSL 3.0系では SHA256() 関数はレガシー扱いですが、
- *    引き続き提供されており警告なく使用できます。
- *    (deprecated警告が出る環境では EVP_Digest 系APIへの
- *     置き換えも可能です。必要であればお知らせください)
+ *     make
+ *     (または gcc -O2 -o PCR_Recalc PCR_Recalc.c -lcrypto)
  *
  * 実行例:
- *     ./pcrextend_ssl <Aの64文字hex> <Bの64文字hex> <Cの64文字hex> <Dの64文字hex>
+ *     ./PCR_Recalc <PE_Image_Hash で計算したハッシュ値 (64文字の16進)>
  */
 
 #include <stdio.h>
@@ -95,7 +96,7 @@ int main(int argc, char *argv[])
     unsigned char values[4][PCR_SIZE];
     const char *labels[4] = {"EventNum 9", "EventNum 13", "EventNum 20", "EventNum 23"};
 
-    /* 入力された4つの16進文字列をバイト列に変換 */
+    /* ソースに書いた3つの値と引数の値(各64文字の16進文字列)をバイト列に変換 */
     for (int i = 0; i < 4; i++) {
         if (strlen(bin[i]) != HEX_STR_LEN) {
             fprintf(stderr, "エラー: %s は %d 文字の16進文字列である必要があります (実際: %zu文字)\n",
@@ -111,7 +112,7 @@ int main(int argc, char *argv[])
     printf("PCR[4]       : ");
     print_hex(pcr, PCR_SIZE);
 
-    /* A, B, C, D の順に extend を実行 */
+    /* EventNum 9、13、20、引数の値(EventNum 23 の代わり)の順に extend を実行 */
     for (int i = 0; i < 4; i++) {
         pcr_extend(pcr, values[i]);
         printf("%s をextend後     : ", labels[i]);

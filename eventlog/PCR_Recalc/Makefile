@@ -2,9 +2,9 @@ CC      = gcc
 CFLAGS  = -Wall -O2 
 LDFLAGS = -lcrypto -lssl
 
-TARGET  = pcr_recalc 
+TARGET  = PCR_Recalc 
 
-SRCS    = pcr_recalc.c 
+SRCS    = PCR_Recalc.c 
 OBJS    = $(SRCS:.c=.o)
 
 all: $(TARGET)
