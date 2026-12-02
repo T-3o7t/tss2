@@ -1,6 +1,6 @@
 /*
  * tee_backend.h — Attester が TEE を使うための口。TEE ごとに実装する
- * (このディレクトリでは tee_optee.c)。
+ * (このディレクトリでは tee_keystone.cpp)。
  */
 #ifndef TEE_BACKEND_H
 #define TEE_BACKEND_H

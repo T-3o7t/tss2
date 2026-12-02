@@ -1,6 +1,6 @@
 /*
  * tee_verify.h — Verifier が TEE のレポートを検証するための口。TEE ごとに
- * 実装する(このディレクトリでは tv_optee.c)。OpenSSL を使う。
+ * 実装する(このディレクトリでは tv_keystone.c)。OpenSSL を使う。
  *
  * 検証に使う公開鍵と Reference Value は、challenge のときに --state の
  * ディレクトリへ保存し、verify ではそこから読む。
