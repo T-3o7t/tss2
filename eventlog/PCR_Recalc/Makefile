@@ -1,10 +1,10 @@
 CC      = gcc
-CFLAGS  = -Wall -O2 -I/usr/include/tss2
-LDFLAGS = -ltss2-tctildr -ltss2-esys -ltss2-rc -ltss2-mu
+CFLAGS  = -Wall -O2 
+LDFLAGS = -lcrypto -lssl
 
-TARGET  = pcr_extend 
+TARGET  = PCR_Recalc 
 
-SRCS    = pcr_extend.c
+SRCS    = PCR_Recalc.c 
 OBJS    = $(SRCS:.c=.o)
 
 all: $(TARGET)

@@ -2,9 +2,9 @@ CC      = gcc
 CFLAGS  = -Wall -O2 
 LDFLAGS = -lcrypto -lssl
 
-TARGET  = pe_image_hash_evp
+TARGET  = PE_Image_Hash
 
-SRCS    = pe_image_hash_evp.c 
+SRCS    = PE_Image_Hash.c 
 OBJS    = $(SRCS:.c=.o)
 
 all: $(TARGET)
